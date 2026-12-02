@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Polyhedral Math Bingo | d12 + d10 (0-9)</title>
+  <title>Polyhedral Math Bingo | Classroom Card Generator & Live Caller</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <script>
@@ -36,7 +36,7 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
     body {
@@ -55,7 +55,7 @@
       box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(217, 119, 6, 0.5);
     }
 
-    /* Print Styles */
+    /* Print Styles for Classroom Worksheets */
     @media print {
       body {
         background: white !important;
@@ -128,7 +128,7 @@
   <div class="print-only-banner hidden items-center justify-between border-b-2 border-slate-900 pb-2 mb-4 px-2">
     <div>
       <h1 class="text-lg font-black uppercase tracking-tight text-slate-900">Polyhedral Math Bingo</h1>
-      <p id="print-subtitle" class="text-xs font-semibold text-slate-700">Dice: d12 (1–12) & d10 (0–9) • Operations: Add (+), Subtract (|A − B|), or Multiply (×)</p>
+      <p id="print-subtitle" class="text-xs font-semibold text-slate-700">Dice: d12 (1–12) &amp; d10 (0–9) • Active Operations: Addition (+), Subtraction (|A − B|), &amp; Multiplication (×)</p>
     </div>
     <div class="text-right text-xs font-mono text-slate-700">
       <div>Name: _______________________</div>
@@ -151,9 +151,9 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Polyhedral Math Bingo</h1>
-            <!-- Interactive Top Header Dice Pair Selector -->
+            <!-- Synchronized Top Header Dice Pair Selectors -->
             <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-2 py-1 rounded-xl">
-              <select id="header-die1-select" onchange="handleDiceSelectionChange('die1', this.value)" aria-label="Select Die 1" class="bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 font-mono text-xs font-bold px-2 py-1 rounded-lg border border-indigo-400/30 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+              <select id="header-die1-select" onchange="handleDiceSelectionChange('die1', this.value)" aria-label="Select Die A" class="bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 font-mono text-xs font-bold px-2 py-1 rounded-lg border border-indigo-400/30 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
                 <option value="d4">d4 (1–4)</option>
                 <option value="d6">d6 (1–6)</option>
                 <option value="d8">d8 (1–8)</option>
@@ -161,8 +161,8 @@
                 <option value="d12" selected>d12 (1–12)</option>
                 <option value="d20">d20 (1–20)</option>
               </select>
-              <span class="text-slate-400 font-bold text-xs">+</span>
-              <select id="header-die2-select" onchange="handleDiceSelectionChange('die2', this.value)" aria-label="Select Die 2" class="bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 font-mono text-xs font-bold px-2 py-1 rounded-lg border border-amber-400/30 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+              <span class="text-slate-400 font-bold text-xs">&amp;</span>
+              <select id="header-die2-select" onchange="handleDiceSelectionChange('die2', this.value)" aria-label="Select Die B" class="bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 font-mono text-xs font-bold px-2 py-1 rounded-lg border border-amber-400/30 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
                 <option value="d4">d4 (1–4)</option>
                 <option value="d6">d6 (1–6)</option>
                 <option value="d8">d8 (1–8)</option>
@@ -180,7 +180,7 @@
       <div class="flex items-center gap-2">
         <nav class="flex bg-slate-800 p-1 rounded-xl border border-slate-700" role="tablist">
           <button id="tab-play" onclick="switchTab('play')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm">
-            Game & Cards
+            Card Generator &amp; Caller
           </button>
           <button id="tab-explorer" onclick="switchTab('explorer')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
             Probability Explorer
@@ -227,9 +227,9 @@
           <div class="p-5 space-y-5">
             <!-- Dice Display Area -->
             <div class="grid grid-cols-2 gap-4">
-              <!-- Die 1 -->
+              <!-- Die A -->
               <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3 flex flex-col items-center justify-center relative">
-                <select id="caller-die1-select" onchange="handleDiceSelectionChange('die1', this.value)" aria-label="Caller Die 1" class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 hover:bg-indigo-200/70 px-2 py-0.5 rounded-lg mb-2 border border-indigo-200 focus:outline-none cursor-pointer">
+                <select id="caller-die1-select" onchange="handleDiceSelectionChange('die1', this.value)" aria-label="Caller Die A" class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 hover:bg-indigo-200/70 px-2 py-0.5 rounded-lg mb-2 border border-indigo-200 focus:outline-none cursor-pointer">
                   <option value="d4">d4 (1–4)</option>
                   <option value="d6">d6 (1–6)</option>
                   <option value="d8">d8 (1–8)</option>
@@ -242,9 +242,9 @@
                 </div>
               </div>
 
-              <!-- Die 2 -->
+              <!-- Die B -->
               <div class="bg-amber-50/70 border border-amber-100 rounded-2xl p-3 flex flex-col items-center justify-center relative">
-                <select id="caller-die2-select" onchange="handleDiceSelectionChange('die2', this.value)" aria-label="Caller Die 2" class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 hover:bg-amber-200/70 px-2 py-0.5 rounded-lg mb-2 border border-amber-200 focus:outline-none cursor-pointer">
+                <select id="caller-die2-select" onchange="handleDiceSelectionChange('die2', this.value)" aria-label="Caller Die B" class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 hover:bg-amber-200/70 px-2 py-0.5 rounded-lg mb-2 border border-amber-200 focus:outline-none cursor-pointer">
                   <option value="d4">d4 (1–4)</option>
                   <option value="d6">d6 (1–6)</option>
                   <option value="d8">d8 (1–8)</option>
@@ -264,7 +264,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                 </svg>
-                <span id="roll-btn-label">Roll d12 & d10</span>
+                <span id="roll-btn-label">Roll d12 &amp; d10</span>
               </button>
 
               <!-- Manual Physical Dice Input -->
@@ -295,7 +295,7 @@
             <div class="pt-2 border-t border-slate-100 space-y-2.5">
               <div class="flex items-center justify-between">
                 <label for="toggle-hints" class="text-xs font-semibold text-slate-700 cursor-pointer flex items-center gap-1.5">
-                  <span>Show Hints / Target Equations</span>
+                  <span>Math Helper (Show Equations)</span>
                 </label>
                 <input id="toggle-hints" type="checkbox" checked onchange="renderCallerState()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
               </div>
@@ -317,7 +317,7 @@
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Roll History</span>
-                <button onclick="resetGameProgress()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Clear Stamps & History</button>
+                <button onclick="resetGameProgress()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Clear Stamps &amp; History</button>
               </div>
               <div id="roll-history-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-1 text-xs">
                 <div class="text-slate-400 italic text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">No rolls yet</div>
@@ -477,7 +477,7 @@
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Exact Combined Probability Distribution</h2>
           <p id="explorer-subtitle" class="text-sm text-slate-600 mt-1 max-w-3xl">
-            Computed across all <span class="font-mono font-bold text-slate-900">12 × 10 = 120</span> equally likely ordered pairs <span class="font-mono">(X, Y)</span>. A roll counts as a hit for number <span class="font-mono font-bold">N</span> if <em>at least one</em> operation (<span class="font-mono">X + Y</span>, <span class="font-mono">|X − Y|</span>, or <span class="font-mono">X × Y</span>) equals <span class="font-mono font-bold">N</span> (without double-counting).
+            Computed across all <span class="font-mono font-bold text-slate-900">12 × 10 = 120</span> equally likely ordered pairs <span class="font-mono">(A, B)</span>. A roll counts as a hit for number <span class="font-mono font-bold">N</span> if <em>at least one</em> active operation equals <span class="font-mono font-bold">N</span> (without double-counting).
           </p>
         </div>
         <div id="explorer-kpi-badges" class="flex flex-wrap gap-2">
@@ -572,54 +572,7 @@
       }
     };
 
-    // Active combinatorial distribution state (recomputed whenever Die 1 or Die 2 changes)
-    const distEngine = {
-      die1Key: 'd12',
-      die2Key: 'd10_0',
-      totalOutcomes: 120,
-      minPossible: 0,
-      maxPossible: 108,
-      commonThreshold: 0.15,
-      uncommonThreshold: 0.05,
-      statsMap: new Map(),
-      reachable: [],
-      impossible: []
-    };
-
-    function computeExactDistributions() {
-      const die1 = DICE_CATALOG[distEngine.die1Key];
-      const die2 = DICE_CATALOG[distEngine.die2Key];
-
-      const faces1 = die1.faces;
-      const faces2 = die2.faces;
-      const totalOutcomes = faces1.length * faces2.length;
-
-      const max1 = Math.max(...faces1);
-      const max2 = Math.max(...faces2);
-      const minPossible = 0;
-      const maxPossible = Math.max(max1 + max2, max1 * max2);
-
-      const statsMap = new Map();
-      for (let n = minPossible; n <= maxPossible; n++) {
-        statsMap.set(n, {
-          value: n,
-          unionCount: 0,
-          probability: 0,
-          addCount: 0,
-          subCount: 0,
-          mulCount: 0,
-          examples: [],
-          tier: 'impossible'
-        });
-      }
-
-      // Evaluate every ordered pair (x, y) across all faces of Die 1 and Die 2
-      for (const x of faces1) {
-        for (const y of faces2) {
-          const sum = x + y;
-          const diff = Math.abs(x - y);
-          const prod = x * y;
-    // Active combinatorial distribution state (recomputed whenever Die 1, Die 2, or Operations change)
+    // Active combinatorial distribution state (recomputed whenever Die A, Die B, or Operations change)
     const distEngine = {
       die1Key: 'd12',
       die2Key: 'd10_0',
@@ -631,6 +584,7 @@
       totalOutcomes: 120,
       minPossible: 0,
       maxPossible: 108,
+      avgUniqueHitsPerRoll: 2.89,
       commonThreshold: 0.15,
       uncommonThreshold: 0.05,
       suggestedGridSize: null,
@@ -666,7 +620,6 @@
       const faces2 = die2.faces;
       const totalOutcomes = faces1.length * faces2.length;
 
-      // Determine exact min and max integers across only the enabled operations
       let minPossible = Infinity;
       let maxPossible = -Infinity;
 
@@ -704,7 +657,8 @@
         });
       }
 
-      // Evaluate every ordered pair (x, y) across all faces using ONLY enabled operations
+      let totalDistinctTargetsSum = 0;
+
       for (const x of faces1) {
         for (const y of faces2) {
           const uniqueTargetsThisRoll = new Set();
@@ -729,7 +683,8 @@
             rollResults.push({ val: prod, label: `${x}×${y}` });
           }
 
-          // Set union prevents double-counting when two enabled operations yield the same target on one roll
+          totalDistinctTargetsSum += uniqueTargetsThisRoll.size;
+
           uniqueTargetsThisRoll.forEach(target => {
             const stat = statsMap.get(target);
             stat.unionCount++;
@@ -755,7 +710,7 @@
         }
       }
 
-      // Compute adaptive quantile thresholds so Common / Uncommon / Rare stay meaningful for any dice + op combo
+      // Compute adaptive quantile thresholds so Common / Uncommon / Rare stay balanced for any dice + op combo
       const sortedProbs = reachable.map(s => s.probability).sort((a, b) => b - a);
       const commonCutoffIdx = Math.max(0, Math.floor(sortedProbs.length * 0.25) - 1);
       const uncommonCutoffIdx = Math.max(commonCutoffIdx + 1, Math.floor(sortedProbs.length * 0.68) - 1);
@@ -778,6 +733,7 @@
       distEngine.totalOutcomes = totalOutcomes;
       distEngine.minPossible = minPossible;
       distEngine.maxPossible = maxPossible;
+      distEngine.avgUniqueHitsPerRoll = totalDistinctTargetsSum / totalOutcomes;
       distEngine.commonThreshold = commonThreshold;
       distEngine.uncommonThreshold = uncommonThreshold;
       distEngine.statsMap = statsMap;
@@ -812,7 +768,7 @@
 
         checkbox.checked = isChecked;
         if (isChecked) {
-          label.className = 'flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/80 text-indigo-900 cursor-pointer transition-all select-none shadow-2xs';
+          label.className = 'flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/80 text-indigo-900 cursor-pointer transition-all select-none shadow-sm';
         } else {
           label.className = 'flex flex-col items-center justify-center p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-600 cursor-pointer transition-all select-none';
         }
@@ -822,7 +778,6 @@
     function toggleOperation(opKey, isChecked) {
       const activeCount = Object.values(distEngine.ops).filter(Boolean).length;
       if (!isChecked && activeCount <= 1) {
-        // Prevent disabling the last remaining operation
         document.getElementById(`op-check-${opKey}`).checked = true;
         showToast('⚠️', 'At least one math operation must remain active!');
         return;
@@ -834,7 +789,7 @@
       computeExactDistributions();
       syncDiceUIControls();
 
-      // Re-evaluate existing roll history under the updated operation rules
+      // Re-evaluate existing roll history under updated operations
       state.rollHistory = state.rollHistory.map(oldRoll => {
         const updated = evaluateRoll(oldRoll.val1, oldRoll.val2);
         updated.turn = oldRoll.turn;
@@ -859,18 +814,15 @@
       const opsText = formatActiveOperationsText();
       const activeOpsMeta = getActiveOperationsMeta();
 
-      // Keep top header and caller dropdowns synchronized
       document.getElementById('header-die1-select').value = die1.id;
       document.getElementById('caller-die1-select').value = die1.id;
       document.getElementById('header-die2-select').value = die2.id;
       document.getElementById('caller-die2-select').value = die2.id;
 
-      // Update Top Header subtitle & Print banner subtitle dynamically
       document.getElementById('header-ops-subtitle').innerHTML = `Active Operations: <span class="text-slate-200 font-medium">${activeOpsMeta.map(o => o.expr).join(', ')}</span>`;
       document.getElementById('roll-btn-label').textContent = `Roll ${die1.shortName} & ${die2.shortName}`;
       document.getElementById('print-subtitle').textContent = `Dice: ${die1.label} & ${die2.label} • Active Operations: ${opsText}`;
 
-      // Populate manual physical dice face dropdowns
       document.getElementById('manual-die1-label').textContent = die1.label;
       document.getElementById('manual-die2-label').textContent = die2.label;
 
@@ -881,14 +833,12 @@
       manual1.value = die1.faces[Math.floor(die1.faces.length / 2)];
       manual2.value = die2.faces[Math.floor(die2.faces.length / 2)];
 
-      // Update Rarity Legend percentage cutoffs dynamically
       const cPct = (distEngine.commonThreshold * 100).toFixed(1);
       const uPct = (distEngine.uncommonThreshold * 100).toFixed(1);
       document.getElementById('legend-common').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Common (≥${cPct}%)`;
       document.getElementById('legend-uncommon').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Uncommon (${uPct}–${cPct}%)`;
       document.getElementById('legend-rare').innerHTML = `<span class="w-2 h-2 rounded-full bg-purple-500"></span> Rare (&lt;${uPct}%)`;
 
-      // Update Explorer header text
       document.getElementById('explorer-subtitle').innerHTML = `
         Computed across all <span class="font-mono font-bold text-slate-900">${die1.faces.length} × ${die2.faces.length} = ${distEngine.totalOutcomes}</span> equally likely ordered pairs <span class="font-mono">(A, B)</span> using <strong>${die1.label}</strong> and <strong>${die2.label}</strong>. Active operations: <strong>${opsText}</strong>.
       `;
@@ -904,7 +854,6 @@
       computeExactDistributions();
       syncDiceUIControls();
 
-      // Clear active roll history since the dice changed, then regenerate balanced cards
       state.rollHistory = [];
       state.currentRoll = null;
       document.getElementById('die-1-visual').textContent = '?';
@@ -1005,13 +954,10 @@
         chosen = weightedSampleWithoutReplacement(pool, numbersNeeded);
       }
 
-      // Safeguard: If grid requires more tiles than unique reachable numbers exist (e.g., d4 + d4 Add-only = 7 numbers),
-      // cap unique tiles and mark remaining excess slots as bonus FREE stars so numbers never duplicate awkwardly on one card.
       while (chosen.length < numbersNeeded) {
         chosen.push('BONUS_FREE');
       }
 
-      // Shuffle final tile order
       for (let i = chosen.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
@@ -1021,7 +967,6 @@
     }
 
     function classifyCardDifficulty(avgHitProb) {
-      // Classify estimated card pace based on average single-roll hit probability per tile
       if (avgHitProb >= 0.14) {
         return {
           label: 'Easy / Fast',
@@ -1134,7 +1079,6 @@
       const poolSize = distEngine.reachable.length;
       const opsSymbols = getActiveOperationsMeta().map(o => o.symbol).join(', ');
 
-      // Update mode helper text
       const descMap = {
         weighted: `Samples unique numbers weighted by their exact combined hit probability (${opsSymbols}) for balanced pace.`,
         tiered: `Guarantees a structured 40% Common, 40% Uncommon, and 20% Rare mix on every single card.`,
@@ -1142,13 +1086,11 @@
       };
       document.getElementById('dist-mode-desc').textContent = descMap[mode];
 
-      // Small-Pool Safeguard Banner & Grid Recommendation
       const warningBox = document.getElementById('pool-warning-box');
       const warningText = document.getElementById('pool-warning-text');
       const fitBtn = document.getElementById('pool-fit-btn');
 
       if (poolSize < numbersNeeded) {
-        // Find largest grid size (3..7) whose required numbers fit within poolSize
         let bestSize = 3;
         for (const candidate of [7, 6, 5, 4, 3]) {
           const candidateNeeded = (candidate % 2 === 1) ? (candidate * candidate - 1) : (candidate * candidate);
@@ -1183,7 +1125,21 @@
     }
 
     function handleConfigChange() {
-// ... existing code ... -->
+      const size = parseInt(document.getElementById('cfg-grid-size').value, 10);
+      const freeCheckbox = document.getElementById('cfg-free-space');
+      const freeRow = document.getElementById('free-space-row');
+
+      if (size % 2 === 0) {
+        freeCheckbox.disabled = true;
+        freeRow.classList.add('opacity-50');
+      } else {
+        freeCheckbox.disabled = false;
+        freeRow.classList.remove('opacity-50');
+      }
+
+      generateNewCards();
+    }
+
     /**
      * ============================================================================
      * 4. LIVE DICE ROLLER & VALIDATION LOGIC
@@ -1221,7 +1177,78 @@
     }
 
     function rollDice() {
-// ... existing code ... -->
+      const faces1 = DICE_CATALOG[distEngine.die1Key].faces;
+      const faces2 = DICE_CATALOG[distEngine.die2Key].faces;
+
+      const val1 = faces1[Math.floor(Math.random() * faces1.length)];
+      const val2 = faces2[Math.floor(Math.random() * faces2.length)];
+
+      executeRoll(val1, val2);
+    }
+
+    function submitManualRoll() {
+      const val1 = parseInt(document.getElementById('manual-die1').value, 10);
+      const val2 = parseInt(document.getElementById('manual-die2').value, 10);
+      executeRoll(val1, val2);
+    }
+
+    function executeRoll(val1, val2) {
+      const rollRecord = evaluateRoll(val1, val2);
+      state.currentRoll = rollRecord;
+      state.rollHistory.unshift(rollRecord);
+
+      const d1El = document.getElementById('die-1-visual');
+      const d2El = document.getElementById('die-2-visual');
+      d1El.classList.remove('animate-dice-roll');
+      d2El.classList.remove('animate-dice-roll');
+      void d1El.offsetWidth;
+      d1El.textContent = val1;
+      d2El.textContent = val2;
+      d1El.classList.add('animate-dice-roll');
+      d2El.classList.add('animate-dice-roll');
+
+      renderCallerState();
+    }
+
+    function isNumberValidInHistory(num) {
+      if (state.rollHistory.length === 0) return true;
+      for (const roll of state.rollHistory) {
+        if (roll.targets.has(num)) return true;
+      }
+      return false;
+    }
+
+    function findEquationsForNumber(num) {
+      const matches = [];
+      for (const roll of state.rollHistory) {
+        if (roll.targets.has(num)) {
+          matches.push(`Roll #${roll.turn} (${roll.die1Short}=${roll.val1}, ${roll.die2Short}=${roll.val2}): ${roll.targets.get(num).join(' or ')}`);
+        }
+      }
+      return matches;
+    }
+
+    function resetGameProgress() {
+      state.rollHistory = [];
+      state.currentRoll = null;
+      document.getElementById('die-1-visual').textContent = '?';
+      document.getElementById('die-2-visual').textContent = '?';
+
+      state.cards.forEach(card => {
+        card.hasBingo = false;
+        card.bingoLinesCount = 0;
+        card.winningTurn = null;
+        card.cells.forEach(cell => {
+          cell.marked = cell.isFree;
+          cell.inWinningLine = false;
+        });
+      });
+
+      renderCallerState();
+      renderAllCards();
+      showToast('🧹', 'Cleared all stamps and roll history!');
+    }
+
     function renderCallerState() {
       document.getElementById('roll-count').textContent = state.rollHistory.length;
       const showHints = document.getElementById('toggle-hints').checked;
@@ -1242,7 +1269,192 @@
         `;
       } else {
         const badges = [];
-// ... existing code ... -->
+        state.currentRoll.targets.forEach((equations, num) => {
+          badges.push(`
+            <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+              <span class="font-mono text-base font-black text-indigo-700">${num}</span>
+              <span class="font-mono text-[11px] font-semibold text-slate-600">${equations.join('  •  ')}</span>
+            </div>
+          `);
+        });
+
+        targetsBox.innerHTML = `
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Valid Targets This Roll:</div>
+          <div class="space-y-1.5">${badges.join('')}</div>
+        `;
+      }
+
+      const historyList = document.getElementById('roll-history-list');
+      if (state.rollHistory.length === 0) {
+        historyList.innerHTML = `<div class="text-slate-400 italic text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">No rolls yet</div>`;
+      } else {
+        historyList.innerHTML = state.rollHistory.map((r, idx) => {
+          const targetNums = Array.from(r.targets.keys()).join(', ');
+          return `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg ${idx === 0 ? 'bg-indigo-50 border border-indigo-200 font-semibold' : 'bg-slate-50 border border-slate-100'}">
+              <span class="font-mono text-slate-700">#${r.turn}: <strong>${r.die1Short}=${r.val1}</strong>, <strong>${r.die2Short}=${r.val2}</strong></span>
+              <span class="font-mono text-indigo-700 font-bold">${showHints ? `[${targetNums}]` : '•••'}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. BINGO CARD INTERACTION & WINNING LINE EVALUATION
+     * ============================================================================
+     */
+    function toggleTile(cardId, cellIndex) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      const cell = card.cells[cellIndex];
+      if (!cell || cell.isFree) return;
+
+      if (!cell.marked) {
+        const validateEnabled = document.getElementById('toggle-validate').checked;
+        if (validateEnabled && state.rollHistory.length > 0 && !isNumberValidInHistory(cell.value)) {
+          showToast('⚠️', `Number ${cell.value} hasn't been rolled yet with active operations!`);
+          return;
+        }
+        cell.marked = true;
+        if (state.rollHistory.length > 0) {
+          const eqs = findEquationsForNumber(cell.value);
+          if (eqs.length > 0) {
+            showToast('✅', `Matched ${cell.value} via ${eqs[0]}`);
+          }
+        }
+      } else {
+        cell.marked = false;
+      }
+
+      evaluateCardBingo(card);
+      renderAllCards();
+    }
+
+    function evaluateCardBingo(card) {
+      const N = card.size;
+      const lines = [];
+
+      // Rows
+      for (let r = 0; r < N; r++) {
+        const row = [];
+        for (let c = 0; c < N; c++) row.push(r * N + c);
+        lines.push(row);
+      }
+
+      // Columns
+      for (let c = 0; c < N; c++) {
+        const col = [];
+        for (let r = 0; r < N; r++) col.push(r * N + c);
+        lines.push(col);
+      }
+
+      // Main Diagonals
+      const diag1 = [];
+      const diag2 = [];
+      for (let i = 0; i < N; i++) {
+        diag1.push(i * N + i);
+        diag2.push(i * N + (N - 1 - i));
+      }
+      lines.push(diag1, diag2);
+
+      card.cells.forEach(c => { c.inWinningLine = false; });
+
+      let winningLines = 0;
+      for (const line of lines) {
+        if (line.every(idx => card.cells[idx].marked)) {
+          winningLines++;
+          line.forEach(idx => { card.cells[idx].inWinningLine = true; });
+        }
+      }
+
+      const hadBingoBefore = card.hasBingo;
+      card.hasBingo = winningLines > 0;
+      card.bingoLinesCount = winningLines;
+
+      if (card.hasBingo && !hadBingoBefore) {
+        card.winningTurn = state.rollHistory.length;
+        showToast('🏆', `BINGO on Card #${card.id}! (${winningLines} line${winningLines > 1 ? 's' : ''})`);
+      }
+    }
+
+    function renderAllCards() {
+      const container = document.getElementById('cards-container');
+      const showRarity = document.getElementById('cfg-show-rarity').checked;
+      const die1 = DICE_CATALOG[distEngine.die1Key];
+      const die2 = DICE_CATALOG[distEngine.die2Key];
+
+      if (state.cards.length === 1) {
+        container.className = 'cards-grid print-single-col grid grid-cols-1 max-w-xl mx-auto gap-5';
+      } else {
+        container.className = 'cards-grid grid grid-cols-1 md:grid-cols-2 gap-5';
+      }
+
+      const gridColsMap = {
+        3: 'grid-cols-3',
+        4: 'grid-cols-4',
+        5: 'grid-cols-5',
+        6: 'grid-cols-6',
+        7: 'grid-cols-7'
+      };
+
+      container.innerHTML = state.cards.map(card => {
+        const gridColsClass = gridColsMap[card.size] || 'grid-cols-5';
+        const gridGapClass = card.size >= 6 ? 'gap-1 sm:gap-1.5' : 'gap-1.5 sm:gap-2';
+        const markedCount = card.cells.filter(c => c.marked).length;
+
+        const cellsHtml = card.cells.map(cell => {
+          if (cell.isFree) {
+            return `
+              <div class="bingo-tile aspect-square rounded-xl border-2 ${cell.inWinningLine ? 'border-amber-500 bg-amber-50' : 'border-indigo-200 bg-indigo-50/70'} flex flex-col items-center justify-center p-1 select-none relative overflow-hidden">
+                <span class="${card.size >= 6 ? 'text-[9px] sm:text-[11px]' : 'text-xs sm:text-sm'} font-black tracking-wider text-indigo-700">FREE</span>
+                <span class="text-[10px] text-indigo-400 font-semibold">★</span>
+                ${cell.inWinningLine ? `<div class="no-print absolute inset-1.5 rounded-full dauber-stamp-bingo opacity-25 pointer-events-none"></div>` : ''}
+              </div>
+            `;
+          }
+
+          const stat = distEngine.statsMap.get(cell.value);
+          const pct = (stat.probability * 100).toFixed(1);
+          const dotColor = stat.tier === 'common'
+            ? 'bg-emerald-500'
+            : stat.tier === 'uncommon'
+              ? 'bg-amber-500'
+              : 'bg-purple-500';
+
+          const numSizeClass = card.size >= 7
+            ? 'text-sm sm:text-base'
+            : card.size === 6
+              ? 'text-base sm:text-lg'
+              : card.size === 5
+                ? 'text-lg sm:text-2xl'
+                : 'text-xl sm:text-3xl';
+
+          return `
+            <button
+              type="button"
+              onclick="toggleTile(${card.id}, ${cell.index})"
+              class="bingo-tile group aspect-square rounded-xl border-2 ${cell.inWinningLine ? 'border-amber-500 bg-amber-50/60' : cell.marked ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/30'} flex flex-col items-center justify-center p-1 relative transition-all cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              title="Target ${cell.value}: ${stat.unionCount}/${distEngine.totalOutcomes} rolls (${pct}%)"
+            >
+              <span class="font-mono ${numSizeClass} font-extrabold text-slate-900 leading-none z-10 ${cell.marked ? 'text-white drop-shadow-xs' : ''}">
+                ${cell.value}
+              </span>
+
+              ${showRarity && card.size <= 6 ? `
+                <span class="rarity-dot no-print mt-1 inline-flex items-center gap-1 text-[9px] font-mono font-semibold ${cell.marked ? 'text-white/90 z-10' : 'text-slate-400'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${pct}%
+                </span>
+              ` : ''}
+
+              ${cell.marked ? `
+                <div class="no-print absolute inset-1.5 rounded-full ${cell.inWinningLine ? 'dauber-stamp-bingo' : 'dauber-stamp'} animate-stamp-pop pointer-events-none"></div>
+              ` : ''}
+            </button>
+          `;
+        }).join('');
+
         return `
           <div class="bingo-card-wrapper bg-white rounded-2xl border-2 ${card.hasBingo ? 'border-amber-400 animate-bingo-pulse' : 'border-slate-200'} shadow-sm overflow-hidden flex flex-col">
             <!-- Card Header -->
@@ -1260,7 +1472,7 @@
               </div>
             </div>
 
-            <!-- Teacher Quick-Reference Tier Breakdown & Pace Strip (Visible On-Screen & Print) -->
+            <!-- Teacher Quick-Reference Tier Breakdown & Pace Strip -->
             <div class="bingo-card-tier-strip px-3.5 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
               <div class="flex items-center gap-1.5 font-mono font-semibold text-slate-700 flex-wrap">
                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -1320,7 +1532,7 @@
       ['all', 'common', 'uncommon', 'rare', 'impossible'].forEach(key => {
         const btn = document.getElementById(`exp-filter-${key}`);
         if (key === filter) {
-          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs';
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-2xs';
         } else if (key === 'impossible') {
           btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
         } else {
@@ -1337,8 +1549,16 @@
 
       document.getElementById('explorer-kpi-badges').innerHTML = `
         <div class="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-center">
-          <div class="text-lg font-mono font-black text-slate-900">${distEngine.reachable.length}</div>
-          <div class="text-[10px] font-bold uppercase text-slate-500">Reachable</div>
+          <div class="text-lg font-mono font-black text-slate-900">${distEngine.totalOutcomes}</div>
+          <div class="text-[10px] font-bold uppercase text-slate-500">Ordered Pairs</div>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl text-center">
+          <div class="text-lg font-mono font-black text-indigo-700">${distEngine.reachable.length}</div>
+          <div class="text-[10px] font-bold uppercase text-indigo-600">Reachable</div>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 px-3 py-2 rounded-xl text-center">
+          <div class="text-lg font-mono font-black text-sky-700">${distEngine.avgUniqueHitsPerRoll.toFixed(2)}</div>
+          <div class="text-[10px] font-bold uppercase text-sky-600">Hits / Roll</div>
         </div>
         <div class="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-center">
           <div class="text-lg font-mono font-black text-emerald-700">${commonCount}</div>
