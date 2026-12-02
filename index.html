@@ -101,6 +101,16 @@
         background: transparent !important;
         border-color: #94a3b8 !important;
       }
+      .bingo-card-tier-strip {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-bottom: 1.5px solid #cbd5e1 !important;
+      }
+      .bingo-card-tier-strip span {
+        color: #0f172a !important;
+        background: transparent !important;
+        border-color: #94a3b8 !important;
+      }
       .bingo-tile {
         border: 1.5px solid #334155 !important;
         background: white !important;
@@ -162,7 +172,7 @@
               </select>
             </div>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block mt-0.5">Operations: <span class="text-slate-200 font-medium">A + B</span>, <span class="text-slate-200 font-medium">|A − B|</span>, and <span class="text-slate-200 font-medium">A × B</span></p>
+          <p id="header-ops-subtitle" class="text-xs text-slate-400 hidden sm:block mt-0.5">Active Operations: <span class="text-slate-200 font-medium">A + B</span>, <span class="text-slate-200 font-medium">|A − B|</span>, and <span class="text-slate-200 font-medium">A × B</span></p>
         </div>
       </div>
 
@@ -327,6 +337,34 @@
             </h2>
           </div>
 
+          <!-- Selectable Operations Toggles -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/90 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Allowed Operations</span>
+              <span id="active-ops-count-badge" class="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">3 Active</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <label id="op-label-add" class="flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-900 cursor-pointer transition-all select-none">
+                <input id="op-check-add" type="checkbox" checked onchange="toggleOperation('add', this.checked)" class="sr-only">
+                <span class="font-mono text-base font-black leading-none">+</span>
+                <span class="text-[11px] font-bold mt-1">Add</span>
+              </label>
+              <label id="op-label-sub" class="flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-900 cursor-pointer transition-all select-none">
+                <input id="op-check-sub" type="checkbox" checked onchange="toggleOperation('sub', this.checked)" class="sr-only">
+                <span class="font-mono text-base font-black leading-none">|−|</span>
+                <span class="text-[11px] font-bold mt-1">Subtract</span>
+              </label>
+              <label id="op-label-mul" class="flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-900 cursor-pointer transition-all select-none">
+                <input id="op-check-mul" type="checkbox" checked onchange="toggleOperation('mul', this.checked)" class="sr-only">
+                <span class="font-mono text-base font-black leading-none">×</span>
+                <span class="text-[11px] font-bold mt-1">Multiply</span>
+              </label>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-snug">
+              Toggle operations for different grade levels (e.g., Addition only for early learners).
+            </p>
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <!-- Grid Size -->
             <div>
@@ -365,7 +403,12 @@
             <p id="dist-mode-desc" class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
               Samples unique numbers weighted by their exact combined hit probability across +, |−|, and × so every card has balanced pace.
             </p>
-            <div id="pool-warning-box" class="hidden mt-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium"></div>
+            <div id="pool-warning-box" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1.5">
+              <div id="pool-warning-text" class="font-medium leading-relaxed"></div>
+              <button id="pool-fit-btn" type="button" onclick="applySuggestedGridSize()" class="hidden px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors">
+                Switch to Recommended Grid
+              </button>
+            </div>
           </div>
 
           <!-- Center Free Space Toggle -->
@@ -576,23 +619,124 @@
           const sum = x + y;
           const diff = Math.abs(x - y);
           const prod = x * y;
+    // Active combinatorial distribution state (recomputed whenever Die 1, Die 2, or Operations change)
+    const distEngine = {
+      die1Key: 'd12',
+      die2Key: 'd10_0',
+      ops: {
+        add: true,
+        sub: true,
+        mul: true
+      },
+      totalOutcomes: 120,
+      minPossible: 0,
+      maxPossible: 108,
+      commonThreshold: 0.15,
+      uncommonThreshold: 0.05,
+      suggestedGridSize: null,
+      statsMap: new Map(),
+      reachable: [],
+      impossible: []
+    };
 
-          statsMap.get(sum).addCount++;
-          statsMap.get(diff).subCount++;
-          statsMap.get(prod).mulCount++;
+    function getActiveOperationsMeta() {
+      const list = [];
+      if (distEngine.ops.add) list.push({ key: 'add', symbol: '+', name: 'Addition', expr: 'A + B' });
+      if (distEngine.ops.sub) list.push({ key: 'sub', symbol: '|−|', name: 'Subtraction', expr: '|A − B|' });
+      if (distEngine.ops.mul) list.push({ key: 'mul', symbol: '×', name: 'Multiplication', expr: 'A × B' });
+      return list;
+    }
 
-          // Set union prevents double-counting when two operations yield the same target on one roll
-          const uniqueTargetsThisRoll = new Set([sum, diff, prod]);
+    function formatActiveOperationsText() {
+      const active = getActiveOperationsMeta();
+      if (active.length === 1) {
+        return `${active[0].name} (${active[0].symbol}) only`;
+      }
+      if (active.length === 2) {
+        return `${active[0].name} (${active[0].symbol}) & ${active[1].name} (${active[1].symbol})`;
+      }
+      return 'Addition (+), Subtraction (|A − B|), & Multiplication (×)';
+    }
+
+    function computeExactDistributions() {
+      const die1 = DICE_CATALOG[distEngine.die1Key];
+      const die2 = DICE_CATALOG[distEngine.die2Key];
+
+      const faces1 = die1.faces;
+      const faces2 = die2.faces;
+      const totalOutcomes = faces1.length * faces2.length;
+
+      // Determine exact min and max integers across only the enabled operations
+      let minPossible = Infinity;
+      let maxPossible = -Infinity;
+
+      for (const x of faces1) {
+        for (const y of faces2) {
+          if (distEngine.ops.add) {
+            const v = x + y;
+            if (v < minPossible) minPossible = v;
+            if (v > maxPossible) maxPossible = v;
+          }
+          if (distEngine.ops.sub) {
+            const v = Math.abs(x - y);
+            if (v < minPossible) minPossible = v;
+            if (v > maxPossible) maxPossible = v;
+          }
+          if (distEngine.ops.mul) {
+            const v = x * y;
+            if (v < minPossible) minPossible = v;
+            if (v > maxPossible) maxPossible = v;
+          }
+        }
+      }
+
+      const statsMap = new Map();
+      for (let n = minPossible; n <= maxPossible; n++) {
+        statsMap.set(n, {
+          value: n,
+          unionCount: 0,
+          probability: 0,
+          addCount: 0,
+          subCount: 0,
+          mulCount: 0,
+          examples: [],
+          tier: 'impossible'
+        });
+      }
+
+      // Evaluate every ordered pair (x, y) across all faces using ONLY enabled operations
+      for (const x of faces1) {
+        for (const y of faces2) {
+          const uniqueTargetsThisRoll = new Set();
+          const rollResults = [];
+
+          if (distEngine.ops.add) {
+            const sum = x + y;
+            statsMap.get(sum).addCount++;
+            uniqueTargetsThisRoll.add(sum);
+            rollResults.push({ val: sum, label: `${x}+${y}` });
+          }
+          if (distEngine.ops.sub) {
+            const diff = Math.abs(x - y);
+            statsMap.get(diff).subCount++;
+            uniqueTargetsThisRoll.add(diff);
+            rollResults.push({ val: diff, label: `|${x}−${y}|` });
+          }
+          if (distEngine.ops.mul) {
+            const prod = x * y;
+            statsMap.get(prod).mulCount++;
+            uniqueTargetsThisRoll.add(prod);
+            rollResults.push({ val: prod, label: `${x}×${y}` });
+          }
+
+          // Set union prevents double-counting when two enabled operations yield the same target on one roll
           uniqueTargetsThisRoll.forEach(target => {
             const stat = statsMap.get(target);
             stat.unionCount++;
 
             if (stat.examples.length < 5) {
-              const ops = [];
-              if (sum === target) ops.push(`${x}+${y}`);
-              if (diff === target) ops.push(`|${x}−${y}|`);
-              if (prod === target) ops.push(`${x}×${y}`);
-              stat.examples.push(ops.join(' or '));
+              const matchingOps = rollResults.filter(r => r.val === target).map(r => r.label);
+              stat.examples.push(matchingOps.join(' or '));
             }
           });
         }
@@ -611,16 +755,18 @@
         }
       }
 
-      // Compute adaptive quantile thresholds so Common / Uncommon / Rare stay meaningful for any dice pair
+      // Compute adaptive quantile thresholds so Common / Uncommon / Rare stay meaningful for any dice + op combo
       const sortedProbs = reachable.map(s => s.probability).sort((a, b) => b - a);
-      const commonCutoffIdx = Math.max(0, Math.floor(sortedProbs.length * 0.22) - 1);
-      const uncommonCutoffIdx = Math.max(commonCutoffIdx + 1, Math.floor(sortedProbs.length * 0.65) - 1);
+      const commonCutoffIdx = Math.max(0, Math.floor(sortedProbs.length * 0.25) - 1);
+      const uncommonCutoffIdx = Math.max(commonCutoffIdx + 1, Math.floor(sortedProbs.length * 0.68) - 1);
 
       const commonThreshold = sortedProbs[commonCutoffIdx] ?? 0.15;
       const uncommonThreshold = sortedProbs[Math.min(sortedProbs.length - 1, uncommonCutoffIdx)] ?? 0.05;
 
       reachable.forEach(stat => {
-        if (stat.probability >= commonThreshold && stat.probability > uncommonThreshold) {
+        if (sortedProbs.length <= 2) {
+          stat.tier = 'common';
+        } else if (stat.probability >= commonThreshold && stat.probability > uncommonThreshold) {
           stat.tier = 'common';
         } else if (stat.probability >= uncommonThreshold) {
           stat.tier = 'uncommon';
@@ -644,7 +790,7 @@
 
     /**
      * ============================================================================
-     * 2. APPLICATION STATE & DICE SELECTION HANDLERS
+     * 2. APPLICATION STATE & DICE / OPERATION SELECTION HANDLERS
      * ============================================================================
      */
     const state = {
@@ -654,9 +800,64 @@
       explorerFilter: 'all'
     };
 
+    function syncOperationCheckboxesUI() {
+      const opKeys = ['add', 'sub', 'mul'];
+      const activeCount = opKeys.filter(k => distEngine.ops[k]).length;
+      document.getElementById('active-ops-count-badge').textContent = `${activeCount} Active`;
+
+      opKeys.forEach(key => {
+        const isChecked = distEngine.ops[key];
+        const checkbox = document.getElementById(`op-check-${key}`);
+        const label = document.getElementById(`op-label-${key}`);
+
+        checkbox.checked = isChecked;
+        if (isChecked) {
+          label.className = 'flex flex-col items-center justify-center p-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/80 text-indigo-900 cursor-pointer transition-all select-none shadow-2xs';
+        } else {
+          label.className = 'flex flex-col items-center justify-center p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-600 cursor-pointer transition-all select-none';
+        }
+      });
+    }
+
+    function toggleOperation(opKey, isChecked) {
+      const activeCount = Object.values(distEngine.ops).filter(Boolean).length;
+      if (!isChecked && activeCount <= 1) {
+        // Prevent disabling the last remaining operation
+        document.getElementById(`op-check-${opKey}`).checked = true;
+        showToast('⚠️', 'At least one math operation must remain active!');
+        return;
+      }
+
+      distEngine.ops[opKey] = isChecked;
+      syncOperationCheckboxesUI();
+
+      computeExactDistributions();
+      syncDiceUIControls();
+
+      // Re-evaluate existing roll history under the updated operation rules
+      state.rollHistory = state.rollHistory.map(oldRoll => {
+        const updated = evaluateRoll(oldRoll.val1, oldRoll.val2);
+        updated.turn = oldRoll.turn;
+        return updated;
+      });
+      state.currentRoll = state.rollHistory.length > 0 ? state.rollHistory[0] : null;
+
+      renderCallerState();
+      generateNewCards();
+
+      if (!document.getElementById('view-explorer').classList.contains('hidden')) {
+        renderExplorerKPIs();
+        renderExplorerTable();
+      }
+
+      showToast('🧮', `Operations updated: ${formatActiveOperationsText()}`);
+    }
+
     function syncDiceUIControls() {
       const die1 = DICE_CATALOG[distEngine.die1Key];
       const die2 = DICE_CATALOG[distEngine.die2Key];
+      const opsText = formatActiveOperationsText();
+      const activeOpsMeta = getActiveOperationsMeta();
 
       // Keep top header and caller dropdowns synchronized
       document.getElementById('header-die1-select').value = die1.id;
@@ -664,9 +865,10 @@
       document.getElementById('header-die2-select').value = die2.id;
       document.getElementById('caller-die2-select').value = die2.id;
 
-      // Update Roll button label & Print banner subtitle
+      // Update Top Header subtitle & Print banner subtitle dynamically
+      document.getElementById('header-ops-subtitle').innerHTML = `Active Operations: <span class="text-slate-200 font-medium">${activeOpsMeta.map(o => o.expr).join(', ')}</span>`;
       document.getElementById('roll-btn-label').textContent = `Roll ${die1.shortName} & ${die2.shortName}`;
-      document.getElementById('print-subtitle').textContent = `Dice: ${die1.label} & ${die2.label} • Operations: Add (+), Subtract (|A − B|), or Multiply (×)`;
+      document.getElementById('print-subtitle').textContent = `Dice: ${die1.label} & ${die2.label} • Active Operations: ${opsText}`;
 
       // Populate manual physical dice face dropdowns
       document.getElementById('manual-die1-label').textContent = die1.label;
@@ -688,7 +890,7 @@
 
       // Update Explorer header text
       document.getElementById('explorer-subtitle').innerHTML = `
-        Computed across all <span class="font-mono font-bold text-slate-900">${die1.faces.length} × ${die2.faces.length} = ${distEngine.totalOutcomes}</span> equally likely ordered pairs <span class="font-mono">(A, B)</span> using <strong>${die1.label}</strong> and <strong>${die2.label}</strong>. A roll counts as a hit for number <span class="font-mono font-bold">N</span> if <em>at least one</em> operation (<span class="font-mono">A + B</span>, <span class="font-mono">|A − B|</span>, or <span class="font-mono">A × B</span>) equals <span class="font-mono font-bold">N</span>.
+        Computed across all <span class="font-mono font-bold text-slate-900">${die1.faces.length} × ${die2.faces.length} = ${distEngine.totalOutcomes}</span> equally likely ordered pairs <span class="font-mono">(A, B)</span> using <strong>${die1.label}</strong> and <strong>${die2.label}</strong>. Active operations: <strong>${opsText}</strong>.
       `;
     }
 
@@ -723,7 +925,7 @@
 
     /**
      * ============================================================================
-     * 3. FAIR CARD GENERATION ALGORITHMS (WITH SMALL-POOL FALLBACK)
+     * 3. FAIR CARD GENERATION ALGORITHMS (WITH SMALL-POOL SAFEGUARD)
      * ============================================================================
      */
     function weightedSampleWithoutReplacement(pool, count) {
@@ -803,14 +1005,13 @@
         chosen = weightedSampleWithoutReplacement(pool, numbersNeeded);
       }
 
-      // If grid has more squares than unique reachable integers (e.g., 7x7 grid on d4 + d4),
-      // fill remaining squares cleanly using weighted sampling with replacement so no tile is blank
+      // Safeguard: If grid requires more tiles than unique reachable numbers exist (e.g., d4 + d4 Add-only = 7 numbers),
+      // cap unique tiles and mark remaining excess slots as bonus FREE stars so numbers never duplicate awkwardly on one card.
       while (chosen.length < numbersNeeded) {
-        const extra = weightedSampleWithoutReplacement(pool, Math.min(pool.length, numbersNeeded - chosen.length));
-        chosen.push(...extra);
+        chosen.push('BONUS_FREE');
       }
 
-      // Shuffle final order
+      // Shuffle final tile order
       for (let i = chosen.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
@@ -819,14 +1020,50 @@
       return chosen.slice(0, numbersNeeded);
     }
 
+    function classifyCardDifficulty(avgHitProb) {
+      // Classify estimated card pace based on average single-roll hit probability per tile
+      if (avgHitProb >= 0.14) {
+        return {
+          label: 'Easy / Fast',
+          badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+        };
+      }
+      if (avgHitProb >= 0.08) {
+        return {
+          label: 'Balanced',
+          badgeClass: 'bg-amber-100 text-amber-800 border-amber-300'
+        };
+      }
+      return {
+        label: 'Challenge',
+        badgeClass: 'bg-purple-100 text-purple-800 border-purple-300'
+      };
+    }
+
     function buildSingleCard(cardIndex, size, useFreeSpace, mode) {
       const totalCells = size * size;
       const hasCenterFree = useFreeSpace && (size % 2 === 1);
       const centerIndex = hasCenterFree ? Math.floor(totalCells / 2) : -1;
       const numbersNeeded = hasCenterFree ? totalCells - 1 : totalCells;
 
-      const chosenNumbers = sampleNumbersForCard(numbersNeeded, mode);
-      const avgHitProb = chosenNumbers.reduce((sum, val) => sum + distEngine.statsMap.get(val).probability, 0) / numbersNeeded;
+      const chosenTokens = sampleNumbersForCard(numbersNeeded, mode);
+      const numericValues = chosenTokens.filter(v => v !== 'BONUS_FREE');
+
+      let commonCount = 0;
+      let uncommonCount = 0;
+      let rareCount = 0;
+      let probSum = 0;
+
+      numericValues.forEach(val => {
+        const stat = distEngine.statsMap.get(val);
+        probSum += stat.probability;
+        if (stat.tier === 'common') commonCount++;
+        else if (stat.tier === 'uncommon') uncommonCount++;
+        else if (stat.tier === 'rare') rareCount++;
+      });
+
+      const avgHitProb = numericValues.length > 0 ? (probSum / numericValues.length) : 0;
+      const difficulty = classifyCardDifficulty(avgHitProb);
 
       const cells = [];
       let numCursor = 0;
@@ -841,14 +1078,24 @@
             inWinningLine: false
           });
         } else {
-          const val = chosenNumbers[numCursor++];
-          cells.push({
-            index: idx,
-            isFree: false,
-            value: val,
-            marked: false,
-            inWinningLine: false
-          });
+          const token = chosenTokens[numCursor++];
+          if (token === 'BONUS_FREE') {
+            cells.push({
+              index: idx,
+              isFree: true,
+              value: 'FREE',
+              marked: true,
+              inWinningLine: false
+            });
+          } else {
+            cells.push({
+              index: idx,
+              isFree: false,
+              value: token,
+              marked: false,
+              inWinningLine: false
+            });
+          }
         }
       }
 
@@ -859,8 +1106,21 @@
         hasBingo: false,
         bingoLinesCount: 0,
         winningTurn: null,
-        avgHitProb
+        avgHitProb,
+        difficulty,
+        tierCounts: {
+          common: commonCount,
+          uncommon: uncommonCount,
+          rare: rareCount
+        }
       };
+    }
+
+    function applySuggestedGridSize() {
+      if (distEngine.suggestedGridSize) {
+        document.getElementById('cfg-grid-size').value = String(distEngine.suggestedGridSize);
+        handleConfigChange();
+      }
     }
 
     function generateNewCards() {
@@ -872,22 +1132,46 @@
       const totalCells = size * size;
       const numbersNeeded = (useFreeSpace && size % 2 === 1) ? totalCells - 1 : totalCells;
       const poolSize = distEngine.reachable.length;
+      const opsSymbols = getActiveOperationsMeta().map(o => o.symbol).join(', ');
 
       // Update mode helper text
       const descMap = {
-        weighted: `Samples numbers weighted by their exact combined hit probability across +, |−|, and × for balanced pace.`,
+        weighted: `Samples unique numbers weighted by their exact combined hit probability (${opsSymbols}) for balanced pace.`,
         tiered: `Guarantees a structured 40% Common, 40% Uncommon, and 20% Rare mix on every single card.`,
         uniform: `Draws uniformly at random from all ${poolSize} reachable integers (${distEngine.minPossible} to ${distEngine.maxPossible}).`
       };
       document.getElementById('dist-mode-desc').textContent = descMap[mode];
 
-      // Show friendly notice if grid size exceeds unique reachable numbers for a small dice pair
+      // Small-Pool Safeguard Banner & Grid Recommendation
       const warningBox = document.getElementById('pool-warning-box');
+      const warningText = document.getElementById('pool-warning-text');
+      const fitBtn = document.getElementById('pool-fit-btn');
+
       if (poolSize < numbersNeeded) {
+        // Find largest grid size (3..7) whose required numbers fit within poolSize
+        let bestSize = 3;
+        for (const candidate of [7, 6, 5, 4, 3]) {
+          const candidateNeeded = (candidate % 2 === 1) ? (candidate * candidate - 1) : (candidate * candidate);
+          if (candidateNeeded <= poolSize) {
+            bestSize = candidate;
+            break;
+          }
+        }
+        distEngine.suggestedGridSize = bestSize !== size ? bestSize : null;
+
         warningBox.classList.remove('hidden');
-        warningBox.textContent = `Note: This dice pair has ${poolSize} unique reachable numbers for ${numbersNeeded} squares, so some numbers appear more than once per card.`;
+        warningText.textContent = `Small Number Pool: This dice + operation combo has ${poolSize} unique reachable numbers (${distEngine.minPossible}–${distEngine.maxPossible}), while a ${size}×${size} grid needs ${numbersNeeded}. Extra tiles are capped with bonus FREE stars so numbers never repeat.`;
+
+        if (distEngine.suggestedGridSize) {
+          fitBtn.classList.remove('hidden');
+          fitBtn.textContent = `Switch to Fitting ${distEngine.suggestedGridSize}×${distEngine.suggestedGridSize} Grid`;
+        } else {
+          fitBtn.classList.add('hidden');
+        }
       } else {
+        distEngine.suggestedGridSize = null;
         warningBox.classList.add('hidden');
+        fitBtn.classList.add('hidden');
       }
 
       state.cards = [];
@@ -895,26 +1179,11 @@
         state.cards.push(buildSingleCard(i, size, useFreeSpace, mode));
       }
 
-      // If rolls already exist in history, re-evaluate whether new cards have valid daubs/bingo
       renderAllCards();
     }
 
     function handleConfigChange() {
-      const size = parseInt(document.getElementById('cfg-grid-size').value, 10);
-      const freeSpaceCheckbox = document.getElementById('cfg-free-space');
-      const freeSpaceRow = document.getElementById('free-space-row');
-
-      if (size % 2 === 0) {
-        freeSpaceCheckbox.disabled = true;
-        freeSpaceRow.classList.add('opacity-50');
-      } else {
-        freeSpaceCheckbox.disabled = false;
-        freeSpaceRow.classList.remove('opacity-50');
-      }
-
-      generateNewCards();
-    }
-
+// ... existing code ... -->
     /**
      * ============================================================================
      * 4. LIVE DICE ROLLER & VALIDATION LOGIC
@@ -923,18 +1192,23 @@
     function evaluateRoll(val1, val2) {
       const targets = new Map();
 
-      const addVal = val1 + val2;
-      const subVal = Math.abs(val1 - val2);
-      const mulVal = val1 * val2;
-
       const addEquation = (val, eq) => {
         if (!targets.has(val)) targets.set(val, []);
         targets.get(val).push(eq);
       };
 
-      addEquation(addVal, `${val1} + ${val2} = ${addVal}`);
-      addEquation(subVal, `|${val1} − ${val2}| = ${subVal}`);
-      addEquation(mulVal, `${val1} × ${val2} = ${mulVal}`);
+      if (distEngine.ops.add) {
+        const addVal = val1 + val2;
+        addEquation(addVal, `${val1} + ${val2} = ${addVal}`);
+      }
+      if (distEngine.ops.sub) {
+        const subVal = Math.abs(val1 - val2);
+        addEquation(subVal, `|${val1} − ${val2}| = ${subVal}`);
+      }
+      if (distEngine.ops.mul) {
+        const mulVal = val1 * val2;
+        addEquation(mulVal, `${val1} × ${val2} = ${mulVal}`);
+      }
 
       return {
         turn: state.rollHistory.length + 1,
@@ -947,147 +1221,7 @@
     }
 
     function rollDice() {
-      const faces1 = DICE_CATALOG[distEngine.die1Key].faces;
-      const faces2 = DICE_CATALOG[distEngine.die2Key].faces;
-
-      const val1 = faces1[Math.floor(Math.random() * faces1.length)];
-      const val2 = faces2[Math.floor(Math.random() * faces2.length)];
-      executeRoll(val1, val2);
-    }
-
-    function submitManualRoll() {
-      const val1 = parseInt(document.getElementById('manual-die1').value, 10);
-      const val2 = parseInt(document.getElementById('manual-die2').value, 10);
-
-      if (isNaN(val1) || isNaN(val2)) {
-        showToast('⚠️', 'Please select valid face values for both dice.');
-        return;
-      }
-
-      executeRoll(val1, val2);
-    }
-
-    function executeRoll(val1, val2) {
-      const rollObj = evaluateRoll(val1, val2);
-      state.currentRoll = rollObj;
-      state.rollHistory.unshift(rollObj);
-
-      const d1El = document.getElementById('die-1-visual');
-      const d2El = document.getElementById('die-2-visual');
-
-      d1El.classList.remove('animate-dice-roll');
-      d2El.classList.remove('animate-dice-roll');
-      void d1El.offsetWidth;
-      d1El.textContent = val1;
-      d2El.textContent = val2;
-      d1El.classList.add('animate-dice-roll');
-      d2El.classList.add('animate-dice-roll');
-
-      renderCallerState();
-      renderAllCards();
-    }
-
-    function isNumberValidInHistory(num) {
-      for (const roll of state.rollHistory) {
-        if (roll.targets.has(num)) return true;
-      }
-      return false;
-    }
-
-    function toggleCellStamp(cardIdx, cellIdx) {
-      const card = state.cards[cardIdx];
-      const cell = card.cells[cellIdx];
-
-      if (cell.isFree) return;
-
-      const validateEnabled = document.getElementById('toggle-validate').checked;
-
-      if (!cell.marked && validateEnabled) {
-        if (state.rollHistory.length === 0) {
-          showToast('🎲', 'Roll the dice first before stamping tiles!');
-          return;
-        }
-        if (!isNumberValidInHistory(cell.value)) {
-          showToast('🚫', `${cell.value} cannot be formed from any rolled pair yet!`);
-          return;
-        }
-      }
-
-      cell.marked = !cell.marked;
-      evaluateCardBingo(card);
-      renderAllCards();
-    }
-
-    function evaluateCardBingo(card) {
-      const N = card.size;
-      card.cells.forEach(c => c.inWinningLine = false);
-
-      const lines = [];
-      for (let i = 0; i < N; i++) {
-        const row = [];
-        const col = [];
-        for (let j = 0; j < N; j++) {
-          row.push(i * N + j);
-          col.push(j * N + i);
-        }
-        lines.push(row, col);
-      }
-
-      const diag1 = [];
-      const diag2 = [];
-      for (let i = 0; i < N; i++) {
-        diag1.push(i * N + i);
-        diag2.push(i * N + (N - 1 - i));
-      }
-      lines.push(diag1, diag2);
-
-      let completedLines = 0;
-      lines.forEach(lineIndices => {
-        if (lineIndices.every(idx => card.cells[idx].marked)) {
-          completedLines++;
-          lineIndices.forEach(idx => card.cells[idx].inWinningLine = true);
-        }
-      });
-
-      const hadBingoBefore = card.hasBingo;
-      card.hasBingo = completedLines > 0;
-      card.bingoLinesCount = completedLines;
-
-      if (card.hasBingo && !hadBingoBefore) {
-        card.winningTurn = state.rollHistory.length;
-        showToast('🎉', `BINGO on Card #${card.id}! (${completedLines} line${completedLines > 1 ? 's' : ''} in ${card.winningTurn} rolls)`);
-      } else if (!card.hasBingo) {
-        card.winningTurn = null;
-      }
-    }
-
-    function resetGameProgress() {
-      state.rollHistory = [];
-      state.currentRoll = null;
-
-      document.getElementById('die-1-visual').textContent = '?';
-      document.getElementById('die-2-visual').textContent = '?';
-
-      state.cards.forEach(card => {
-        card.hasBingo = false;
-        card.bingoLinesCount = 0;
-        card.winningTurn = null;
-        card.cells.forEach(cell => {
-          cell.marked = cell.isFree;
-          cell.inWinningLine = false;
-        });
-      });
-
-      renderCallerState();
-      renderAllCards();
-      showToast('✨', 'Cleared all stamps and roll history.');
-    }
-
-    /**
-     * ============================================================================
-     * 5. UI RENDERING
-     * ============================================================================
-     */
+// ... existing code ... -->
     function renderCallerState() {
       document.getElementById('roll-count').textContent = state.rollHistory.length;
       const showHints = document.getElementById('toggle-hints').checked;
@@ -1096,132 +1230,23 @@
       if (!state.currentRoll) {
         targetsBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-1">Roll the dice to see valid target numbers!</div>`;
       } else if (!showHints) {
+        const prompts = [];
+        if (distEngine.ops.add) prompts.push(`<span class="font-mono font-bold">${state.currentRoll.val1} + ${state.currentRoll.val2}</span>`);
+        if (distEngine.ops.sub) prompts.push(`<span class="font-mono font-bold">|${state.currentRoll.val1} − ${state.currentRoll.val2}|</span>`);
+        if (distEngine.ops.mul) prompts.push(`<span class="font-mono font-bold">${state.currentRoll.val1} × ${state.currentRoll.val2}</span>`);
+
         targetsBox.innerHTML = `
-          <div class="text-xs text-slate-600 text-center py-1 flex items-center justify-center gap-1.5">
-            <span class="font-bold text-slate-800">Mental Math Mode:</span> Compute <span class="font-mono font-bold">${state.currentRoll.val1} + ${state.currentRoll.val2}</span>, <span class="font-mono font-bold">|${state.currentRoll.val1} − ${state.currentRoll.val2}|</span>, and <span class="font-mono font-bold">${state.currentRoll.val1} × ${state.currentRoll.val2}</span>!
+          <div class="text-xs text-slate-600 text-center py-1">
+            <span class="font-bold text-slate-800">Mental Math Mode:</span> Compute ${prompts.join(', ')}!
           </div>
         `;
       } else {
         const badges = [];
-        state.currentRoll.targets.forEach((equations, num) => {
-          badges.push(`
-            <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs">
-              <span class="font-mono text-base font-black text-indigo-700">${num}</span>
-              <span class="font-mono text-xs text-slate-600">${equations.join('  •  ')}</span>
-            </div>
-          `);
-        });
-
-        targetsBox.innerHTML = `
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Valid Targets This Roll:</div>
-          <div class="space-y-1.5">${badges.join('')}</div>
-        `;
-      }
-
-      const historyList = document.getElementById('roll-history-list');
-      if (state.rollHistory.length === 0) {
-        historyList.innerHTML = `<div class="text-slate-400 italic text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">No rolls yet</div>`;
-      } else {
-        historyList.innerHTML = state.rollHistory.map(r => {
-          const nums = Array.from(r.targets.keys()).sort((a, b) => a - b);
-          return `
-            <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/70">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[11px] font-bold text-slate-400">#${r.turn}</span>
-                <span class="font-mono font-bold text-slate-800">${r.die1Short}:<span class="text-indigo-600">${r.val1}</span> ${r.die2Short}:<span class="text-amber-600">${r.val2}</span></span>
-              </div>
-              <div class="font-mono text-xs font-bold text-slate-700">
-                ${showHints ? `[${nums.join(', ')}]` : '•••'}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function renderAllCards() {
-      const container = document.getElementById('cards-container');
-      const showRarity = document.getElementById('cfg-show-rarity').checked;
-      const showHints = document.getElementById('toggle-hints').checked;
-      const die1 = DICE_CATALOG[distEngine.die1Key];
-      const die2 = DICE_CATALOG[distEngine.die2Key];
-
-      const isSingleCard = state.cards.length === 1;
-      container.className = isSingleCard
-        ? 'cards-grid print-single-col grid grid-cols-1 max-w-xl mx-auto gap-5'
-        : 'cards-grid grid grid-cols-1 md:grid-cols-2 gap-5';
-
-      container.innerHTML = state.cards.map((card, cardIdx) => {
-        const markedCount = card.cells.filter(c => c.marked).length;
-        const gridColsClass = {
-          3: 'grid-cols-3',
-          4: 'grid-cols-4',
-          5: 'grid-cols-5',
-          6: 'grid-cols-6',
-          7: 'grid-cols-7'
-        }[card.size];
-
-        const tileFontClass = card.size === 7
-          ? 'text-sm sm:text-base'
-          : card.size === 6
-            ? 'text-base sm:text-lg'
-            : 'text-xl sm:text-2xl';
-
-        const gridGapClass = card.size >= 6 ? 'gap-1 sm:gap-1.5' : 'gap-1.5 sm:gap-2';
-
-        const cellsHtml = card.cells.map((cell, cellIdx) => {
-          if (cell.isFree) {
-            return `
-              <div class="bingo-tile aspect-square rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex flex-col items-center justify-center p-1 shadow-inner border-2 border-amber-300 select-none ${cell.inWinningLine ? 'ring-4 ring-amber-300' : ''}">
-                <span class="${card.size >= 6 ? 'text-[8px] sm:text-[10px]' : 'text-[10px] sm:text-xs'} font-black tracking-widest uppercase">FREE</span>
-                <span class="${card.size >= 6 ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'} leading-none mt-0.5">★</span>
-              </div>
-            `;
-          }
-
-          const stat = distEngine.statsMap.get(cell.value);
-          const pct = (stat.probability * 100).toFixed(1);
-          const isHitOnCurrentRoll = showHints && state.currentRoll && state.currentRoll.targets.has(cell.value);
-
-          const tierDotColor = {
-            common: 'bg-emerald-500',
-            uncommon: 'bg-amber-500',
-            rare: 'bg-purple-500'
-          }[stat.tier];
-
-          const stampClass = cell.inWinningLine ? 'dauber-stamp-bingo' : 'dauber-stamp';
-
-          return `
-            <button
-              onclick="toggleCellStamp(${cardIdx}, ${cellIdx})"
-              title="Number ${cell.value} • Hit Chance: ${pct}% (${stat.unionCount}/${distEngine.totalOutcomes} rolls) • Ex: ${stat.examples.slice(0, 2).join(', ')}"
-              class="bingo-tile group relative aspect-square rounded-xl bg-white hover:bg-slate-50 border-2 ${isHitOnCurrentRoll && !cell.marked ? 'border-indigo-500 ring-2 ring-indigo-300 bg-indigo-50/40' : 'border-slate-200'} flex flex-col items-center justify-center transition-all select-none overflow-hidden shadow-2xs active:scale-95"
-            >
-              <!-- Rarity Corner Indicator -->
-              ${showRarity ? `
-                <span class="rarity-dot absolute ${card.size >= 6 ? 'top-1 right-1 w-1.5 h-1.5' : 'top-1.5 right-1.5 w-2 h-2'} rounded-full ${tierDotColor}"></span>
-                ${card.size <= 6 ? `<span class="rarity-dot absolute bottom-0.5 text-[8px] sm:text-[9px] font-mono font-semibold text-slate-400">${pct}%</span>` : ''}
-              ` : ''}
-
-              <!-- Tile Number -->
-              <span class="font-mono ${tileFontClass} font-extrabold text-slate-800 z-10 ${cell.marked ? 'text-white drop-shadow-xs' : ''}">
-                ${cell.value}
-              </span>
-
-              <!-- Dauber Ink Stamp Overlay -->
-              ${cell.marked ? `
-                <div class="absolute inset-1 rounded-full ${stampClass} animate-stamp-pop pointer-events-none flex items-center justify-center">
-                  <div class="w-full h-full rounded-full border-2 border-white/25"></div>
-                </div>
-              ` : ''}
-            </button>
-          `;
-        }).join('');
-
+// ... existing code ... -->
         return `
           <div class="bingo-card-wrapper bg-white rounded-2xl border-2 ${card.hasBingo ? 'border-amber-400 animate-bingo-pulse' : 'border-slate-200'} shadow-sm overflow-hidden flex flex-col">
             <!-- Card Header -->
-            <div class="bingo-card-header px-3.5 py-2.5 ${card.hasBingo ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'bg-slate-900 text-white'} flex items-center justify-between gap-2">
+            <div class="bingo-card-header px-3.5 py-2 ${card.hasBingo ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'bg-slate-900 text-white'} flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-extrabold tracking-tight text-xs sm:text-sm">
                   ${card.hasBingo ? `🏆 BINGO! #${card.id}` : `MATH BINGO #${card.id}`}
@@ -1233,6 +1258,24 @@
               <div class="text-[11px] font-mono ${card.hasBingo ? 'text-amber-100 font-bold' : 'text-slate-400'} shrink-0">
                 <span class="no-print">${markedCount}/${card.size * card.size} • </span>Avg ${(card.avgHitProb * 100).toFixed(1)}%
               </div>
+            </div>
+
+            <!-- Teacher Quick-Reference Tier Breakdown & Pace Strip (Visible On-Screen & Print) -->
+            <div class="bingo-card-tier-strip px-3.5 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5 font-mono font-semibold text-slate-700 flex-wrap">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${card.tierCounts.common} Common
+                </span>
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${card.tierCounts.uncommon} Uncommon
+                </span>
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>${card.tierCounts.rare} Rare
+                </span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold uppercase tracking-wide shrink-0 ${card.difficulty.badgeClass}">
+                ${card.difficulty.label}
+              </span>
             </div>
 
             <!-- Tile Grid -->
@@ -1344,6 +1387,10 @@
       document.getElementById('explorer-table-body').innerHTML = items.map(stat => {
         const pct = (stat.probability * 100).toFixed(2);
         const barWidth = Math.round((stat.unionCount / maxHits) * 100);
+        const opBreakdowns = [];
+        if (distEngine.ops.add) opBreakdowns.push(`<span title="Addition ways">+:${stat.addCount}</span>`);
+        if (distEngine.ops.sub) opBreakdowns.push(`<span title="Absolute Subtraction ways">|−|:${stat.subCount}</span>`);
+        if (distEngine.ops.mul) opBreakdowns.push(`<span title="Multiplication ways">×:${stat.mulCount}</span>`);
 
         return `
           <tr class="hover:bg-slate-50/90 transition-colors">
@@ -1359,9 +1406,7 @@
               </div>
             </td>
             <td class="py-3 px-4 font-mono text-xs text-slate-600">
-              <span title="Addition ways">+:${stat.addCount}</span> •
-              <span title="Absolute Subtraction ways">|−|:${stat.subCount}</span> •
-              <span title="Multiplication ways">×:${stat.mulCount}</span>
+              ${opBreakdowns.join(' • ')}
             </td>
             <td class="py-3 px-4 font-mono text-xs text-slate-500">
               ${stat.examples.length > 0 ? stat.examples.join(', ') : '<span class="italic text-rose-400">Cannot be formed</span>'}
@@ -1393,6 +1438,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncOperationCheckboxesUI();
       syncDiceUIControls();
       generateNewCards();
     });
